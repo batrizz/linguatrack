@@ -24,6 +24,24 @@ function schemaToPg(sql) {
     .replace(/\bINTEGER PRIMARY KEY\b(?!\s*\()/g, 'SERIAL PRIMARY KEY'));
 }
 
+// Parse a postgres URL whose password may contain unencoded symbols (@ # / ? % :),
+// as people often paste it straight from the Supabase dashboard.
+export function parsePgUrl(url) {
+  const m = /^postgres(?:ql)?:\/\/(.*)$/s.exec(url.trim());
+  if (!m) return { connectionString: url };
+  const rest = m[1];
+  // host part = after the last '@' that is followed by a host[:port]/db shape
+  const at = rest.lastIndexOf('@');
+  if (at < 0) return { connectionString: url };
+  const userinfo = rest.slice(0, at), hostpart = rest.slice(at + 1);
+  const colon = userinfo.indexOf(':');
+  const dec = (v) => { try { return decodeURIComponent(v); } catch { return v; } };
+  const user = dec(colon < 0 ? userinfo : userinfo.slice(0, colon));
+  const password = colon < 0 ? undefined : dec(userinfo.slice(colon + 1));
+  const u = new URL('postgres://x@' + hostpart);
+  return { user, password, host: u.hostname, port: Number(u.port || 5432), database: dec(u.pathname.slice(1)) || 'postgres' };
+}
+
 export async function openDb({ url, sqlitePath }) {
   if (url) {
     let query, close;
@@ -39,7 +57,7 @@ export async function openDb({ url, sqlitePath }) {
     pg.types.setTypeParser(20, (v) => parseInt(v, 10));   // COUNT(*) etc. (bigint)
     pg.types.setTypeParser(1700, (v) => parseFloat(v));   // ROUND/AVG (numeric)
     const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-    const pool = new pg.Pool({ connectionString: url, ssl: local ? false : { rejectUnauthorized: false }, max: 5 });
+    const pool = new pg.Pool({ ...parsePgUrl(url), ssl: local ? false : { rejectUnauthorized: false }, max: 5 });
     query = async (sql, params = []) => (await pool.query(sql, params)).rows;
     close = () => pool.end();
     return api('postgres', query, (sql) => pool.query(sql), close);
