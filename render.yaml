@@ -1,0 +1,28 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Free plan: good for testing. Note: on the free plan the server sleeps after
+# ~15 min without visits and its disk is temporary, so the SQLite database
+# (users, progress) is RESET on every restart/deploy. To keep data, switch to the
+# Starter plan and uncomment the "disk" block below.
+services:
+  - type: web
+    name: linguatrack
+    runtime: node
+    region: virginia
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/me
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: ADMIN_EMAIL        # your email: the account registered with it becomes admin
+        sync: false
+      - key: ANTHROPIC_API_KEY  # optional: enables AI writing/speaking correction
+        sync: false
+      # - key: LT_DB            # use together with the disk below
+      #   value: /var/data/linguatrack.db
+    # disk:
+    #   name: data
+    #   mountPath: /var/data
+    #   sizeGB: 1

@@ -199,17 +199,21 @@ const route = (method, pattern, handler, opts = {}) => {
 };
 
 // ------------------------------------------------------------------ Routes: auth
+const isHttps = (req) => req.headers['x-forwarded-proto'] === 'https' || req.socket.encrypted;
+const sessionCookie = (req, token) => `lt_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${isHttps(req) ? '; Secure' : ''}`;
 route('POST', '/api/register', async ({ req, res }) => {
   const b = await body(req);
   const name = clean(b.name, 80), email = clean(b.email, 200).toLowerCase(), password = String(b.password || '');
   need(name && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email), 400, 'Please enter your name and a valid email.');
   need(password.length >= 8, 400, 'Password must have at least 8 characters.');
   need(!get('SELECT id FROM users WHERE email = ?', email), 409, 'This email is already registered.');
-  const isFirst = !get('SELECT id FROM users LIMIT 1');
-  const r = run('INSERT INTO users (name, email, pass, role) VALUES (?,?,?,?)', name, email, hashPassword(password), isFirst ? 'admin' : 'student');
+  // ADMIN_EMAIL (comma-separated) decides who is admin. Without it (local use), the first account is admin.
+  const adminEmails = (process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map(e => e.trim()).filter(Boolean);
+  const isAdmin = adminEmails.length ? adminEmails.includes(email) : !get('SELECT id FROM users LIMIT 1');
+  const r = run('INSERT INTO users (name, email, pass, role) VALUES (?,?,?,?)', name, email, hashPassword(password), isAdmin ? 'admin' : 'student');
   const token = crypto.randomBytes(32).toString('hex');
   run('INSERT INTO sessions (token, user_id) VALUES (?,?)', token, r.lastInsertRowid);
-  send(res, 200, { user: publicUser(get('SELECT * FROM users WHERE id = ?', r.lastInsertRowid)) }, { 'Set-Cookie': `lt_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000` });
+  send(res, 200, { user: publicUser(get('SELECT * FROM users WHERE id = ?', r.lastInsertRowid)) }, { 'Set-Cookie': sessionCookie(req, token) });
 }, { public: true });
 
 route('POST', '/api/login', async ({ req, res }) => {
@@ -219,7 +223,7 @@ route('POST', '/api/login', async ({ req, res }) => {
   need(u.active, 403, 'This account is deactivated. Contact the administrator.');
   const token = crypto.randomBytes(32).toString('hex');
   run('INSERT INTO sessions (token, user_id) VALUES (?,?)', token, u.id);
-  send(res, 200, { user: publicUser(u) }, { 'Set-Cookie': `lt_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000` });
+  send(res, 200, { user: publicUser(u) }, { 'Set-Cookie': sessionCookie(req, token) });
 }, { public: true });
 
 route('POST', '/api/logout', ({ req, res }) => {
