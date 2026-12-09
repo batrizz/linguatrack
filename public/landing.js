@@ -106,6 +106,7 @@ export function getLandingLang() {
   return (navigator.language || '').toLowerCase().startsWith('pt') ? 'pt' : 'en';
 }
 
+// opts.appUrl: where the app lives when the landing is hosted elsewhere.
 // opts.staticMode: page published without the app server (e.g. GitHub Pages):
 // sign-up / log-in buttons show an "early access" notice instead.
 export function renderLanding(root, opts = {}) {
@@ -173,7 +174,10 @@ export function renderLanding(root, opts = {}) {
   </div>`;
 
   root.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => { localStorage.setItem('lt_lp_lang', b.dataset.lang); renderLanding(root, opts); }));
-  if (opts.staticMode) {
+  if (opts.appUrl) {
+    // landing hosted apart from the app (GitHub Pages): send sign-up/login to the app
+    root.querySelectorAll('a[href="#/register"], a[href="#/login"]').forEach((a) => (a.href = opts.appUrl.replace(/\/$/, '') + '/' + a.getAttribute('href')));
+  } else if (opts.staticMode) {
     root.querySelectorAll('a[href="#/register"], a[href="#/login"]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); alert(t.soon); }));
   }
   // In-page anchors without touching the hash router
