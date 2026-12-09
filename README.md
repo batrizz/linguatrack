@@ -4,7 +4,7 @@ Plataforma web para adultos aprenderem idiomas com uma trilha estruturada pelo *
 
 ## Como rodar
 
-Requisitos: **Node.js 22.13+** (usa o SQLite embutido no Node, sem banco externo).
+Requisitos: **Node.js 22.13+**. Localmente usa o SQLite embutido no Node (arquivo em `data/`); em produção, Postgres (Supabase) via `DATABASE_URL`.
 
 ```powershell
 npm install
@@ -13,7 +13,7 @@ npm install
 npm start
 ```
 
-Abra http://localhost:3000. **A primeira conta criada vira administradora**; as seguintes são alunos (o admin pode promover outros no painel).
+Abra http://localhost:3000. **A primeira conta criada vira administradora** (ou, se `ADMIN_EMAIL` estiver definido, a conta com esse e-mail); as demais são alunos e o admin pode promover outros no painel.
 
 ### Ativar a correção automática por IA (recomendado)
 
@@ -23,7 +23,12 @@ Sem credenciais, a plataforma usa um **verificador básico por regras** (erros c
 ant auth login   # ou: $env:ANTHROPIC_API_KEY = "sua-chave"
 ```
 
-Variáveis opcionais: `PORT` (padrão 3000), `LT_DB` (caminho do banco), `LT_MODEL` (modelo de IA, padrão `claude-opus-5-5`).
+Variáveis: `DATABASE_URL` (Postgres; sem ela usa SQLite), `ADMIN_EMAIL` (e-mails de admin, separados por vírgula), `PORT` (padrão 3000), `LT_DB` (arquivo SQLite), `LT_MODEL` (modelo de IA, padrão `claude-opus-5-5`).
+
+## Publicação
+
+- **Landing page (GitHub Pages):** pasta `docs/`. Depois de editar `public/landing.js` ou `public/styles.css`, rode `npm run build:pages` e faça push.
+- **App completo (Render + Supabase):** o `render.yaml` cria o serviço. No Supabase, copie em *Connect → Session pooler* a connection string e cole em `DATABASE_URL` no Render (nunca no código). As tabelas são criadas automaticamente na primeira execução.
 
 ## O que já está pronto
 
@@ -73,7 +78,8 @@ Variáveis opcionais: `PORT` (padrão 3000), `LT_DB` (caminho do banco), `LT_MOD
 ## Estrutura
 
 ```
-server.js          API + servidor HTTP + banco SQLite (node:sqlite)
+server.js          API + servidor HTTP
+db.js              camada de banco: SQLite (local) ou Postgres/Supabase (produção)
 ai.js              correção automática (Claude) + verificador básico
 content/en.js      conteúdo de inglês: níveis, teste, lições, prompts, recursos
 content/index.js   registro de idiomas
