@@ -1,0 +1,17 @@
+{
+  "name": "linguatrack",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "build:pages": "node -e \"for (const f of ['landing.js','styles.css']) require('fs').copyFileSync('public/'+f,'docs/'+f)\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

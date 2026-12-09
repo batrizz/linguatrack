@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LinguaTrack · Learn English with a clear plan</title>
+  <meta name="description" content="Plataforma de estudos de inglês para adultos, com trilha pelos níveis CEFR (A1–C2), lição de casa, revisão espaçada e correção automática de escrita e fala.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231f4e79'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>LT</text></svg>">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { renderLanding } from './landing.js';
+    renderLanding(document.getElementById('app'), { staticMode: true });
+  </script>
+</body>
+</html>
